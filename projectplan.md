@@ -75,7 +75,7 @@ Use a secondary circle with clip-path animated by scroll progress.
 - [x] Add 5 text card sections with semi-transparent backgrounds
 - [x] Implement GSAP ScrollTrigger for each section with scrub
 - [x] Add circle fill animation using GSAP + clip-path
-- [ ] Style and test
+- [x] Style and test
 
 ---
 
@@ -91,4 +91,19 @@ Use a secondary circle with clip-path animated by scroll progress.
 ---
 
 ## Review
-*(To be filled after implementation)*
+
+### What Was Built
+A scrollytelling demo (`markov.html`) showing a two-state Markov chain that simulates coin flips.
+
+### Key Features
+- **Sticky SVG visualization** - Markov chain diagram stays centered while text scrolls
+- **GSAP ScrollTrigger with scrub** - Smooth, continuous animations tied to scroll position
+- **Gradual circle fill** - States fill/empty based on scroll progress using SVG clip-path
+- **Arrow highlighting** - Transition arrows highlight during state changes
+- **5 narrative sections** - Introduction, HEADS, Transition, TAILS, Back to HEADS
+
+### Live Demo
+https://metaphorz.github.io/markovchaincoin/markov.html
+
+### Repository
+https://github.com/metaphorz/markovchaincoin
