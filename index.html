@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scrollytelling Template</title>
+
+    <!-- Scrollama.js -->
+    <script src="https://unpkg.com/scrollama@3.2.0/build/scrollama.min.js"></script>
+
+    <!-- GSAP + ScrollTrigger -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            background: #000;
+            color: #fff;
+            line-height: 1.6;
+        }
+
+        /* ========== Toggle Controls ========== */
+        .controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: rgba(0,0,0,0.8);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #333;
+        }
+
+        .controls h3 {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            color: #888;
+        }
+
+        .controls button {
+            display: block;
+            width: 100%;
+            padding: 8px 12px;
+            margin: 5px 0;
+            background: #222;
+            border: 1px solid #444;
+            color: #fff;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .controls button:hover {
+            background: #333;
+        }
+
+        .controls button.active {
+            background: #c41e3a;
+            border-color: #c41e3a;
+        }
+
+        .controls .current {
+            margin-top: 10px;
+            font-size: 11px;
+            color: #888;
+        }
+
+        /* ========== Header ========== */
+        .header {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 40px;
+            background: linear-gradient(to bottom, #1a1a1a, #000);
+        }
+
+        .header .series-label {
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #c41e3a;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: clamp(2rem, 5vw, 4rem);
+            font-weight: normal;
+            max-width: 800px;
+            margin-bottom: 30px;
+        }
+
+        .header .byline {
+            font-size: 16px;
+            color: #888;
+        }
+
+        .header .byline a {
+            color: #fff;
+            text-decoration: none;
+        }
+
+        /* ========== Scrollytelling Section ========== */
+        .scrolly-section {
+            position: relative;
+            min-height: 100vh;
+        }
+
+        /* Sticky Image Container */
+        .sticky-image {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .sticky-image img {
+            max-width: 90%;
+            max-height: 90vh;
+            object-fit: contain;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        /* Placeholder for images - replace with your own */
+        .sticky-image .placeholder {
+            width: 60%;
+            max-width: 600px;
+            aspect-ratio: 3/4;
+            background: linear-gradient(135deg, #2a2a2a, #1a1a1a);
+            border: 1px solid #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #555;
+            font-size: 14px;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        /* Multiple images within sticky container */
+        .sticky-image .image-stack {
+            position: relative;
+            width: 60%;
+            max-width: 600px;
+        }
+
+        .sticky-image .image-stack .placeholder,
+        .sticky-image .image-stack img {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            opacity: 0;
+            transition: opacity 0.6s ease;
+        }
+
+        .sticky-image .image-stack .placeholder.active,
+        .sticky-image .image-stack img.active {
+            opacity: 1;
+        }
+
+        /* ========== Interactive Graphics Container ========== */
+        .sticky-interactive {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            z-index: 1;
+            background: #0a0a0a;
+        }
+
+        .sticky-interactive canvas {
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        .sticky-interactive iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .sticky-interactive .interactive-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        /* State indicator for interactive sections */
+        .state-indicator {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.7);
+            padding: 10px 15px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+            color: #0f0;
+            z-index: 10;
+        }
+
+        /* Text Steps Container */
+        .text-steps {
+            position: relative;
+            z-index: 2;
+            padding: 0 20px;
+            pointer-events: none;
+        }
+
+        .step {
+            min-height: 80vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 0;
+        }
+
+        .step:first-child {
+            margin-top: -100vh;
+        }
+
+        .step-content {
+            max-width: 400px;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 30px 35px;
+            border-radius: 4px;
+            opacity: 0.3;
+            transform: translateY(20px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+            pointer-events: auto;
+        }
+
+        .step-content.is-active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .step-content p {
+            font-size: 18px;
+            line-height: 1.7;
+        }
+
+        .step-content p em {
+            font-style: italic;
+        }
+
+        /* ========== Section Divider ========== */
+        .section-divider {
+            height: 30vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .section-divider span {
+            width: 60px;
+            height: 1px;
+            background: #333;
+        }
+
+        /* ========== Footer ========== */
+        .footer {
+            padding: 60px 40px;
+            text-align: center;
+            background: #111;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .footer p {
+            max-width: 600px;
+            margin: 0 auto 20px;
+        }
+
+        /* ========== Responsive ========== */
+        @media (max-width: 768px) {
+            .controls {
+                top: auto;
+                bottom: 20px;
+                right: 20px;
+                left: 20px;
+            }
+
+            .step-content {
+                max-width: 90%;
+                padding: 20px 25px;
+            }
+
+            .step-content p {
+                font-size: 16px;
+            }
+
+            .sticky-image .placeholder,
+            .sticky-image .image-stack {
+                width: 85%;
+            }
+        }
+
+        /* ========== Option C: CSS-only enhancements ========== */
+        .css-mode .step-content {
+            /* CSS-only approach uses scroll-driven animations */
+            animation: fadeInUp linear;
+            animation-timeline: view();
+            animation-range: entry 20% cover 40%;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0.2;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Toggle Controls -->
+    <div class="controls">
+        <h3>Implementation</h3>
+        <button id="btn-scrollama" class="active">A: Scrollama.js</button>
+        <button id="btn-gsap">B: GSAP ScrollTrigger</button>
+        <button id="btn-css">C: CSS + IntersectionObserver</button>
+        <p class="current">Active: <span id="current-mode">Scrollama</span></p>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <p class="series-label">Your Series Name</p>
+        <h1>Your Story Title Goes Here</h1>
+        <p class="byline">By <a href="#">Your Name</a> · Jan. 24, 2026</p>
+    </header>
+
+    <!-- Scrollytelling Section 1: Static Images -->
+    <section class="scrolly-section" id="section-1">
+        <div class="sticky-image">
+            <div class="image-stack">
+                <!-- Replace these placeholders with your images -->
+                <div class="placeholder active" data-step="0">Image 1<br><small>Replace with your image</small></div>
+                <div class="placeholder" data-step="1">Image 1 - Detail<br><small>Zoomed or different view</small></div>
+                <div class="placeholder" data-step="2">Image 1 - Another Detail<br><small>Continue the narrative</small></div>
+            </div>
+        </div>
+
+        <div class="text-steps">
+            <div class="step" data-step="0" data-image="0">
+                <div class="step-content">
+                    <p>Here is your opening text. This is where you introduce your subject and draw the reader in with a compelling hook.</p>
+                </div>
+            </div>
+
+            <div class="step" data-step="1" data-image="1">
+                <div class="step-content">
+                    <p>As the reader scrolls, new text appears. You can point out details in the image, tell backstory, or build your narrative.</p>
+                </div>
+            </div>
+
+            <div class="step" data-step="2" data-image="2">
+                <div class="step-content">
+                    <p>Each text block can highlight different aspects. The image can change, zoom, or transition to show what you're describing.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="section-divider"><span></span></div>
+
+    <!-- ============================================================== -->
+    <!-- INTERACTIVE SECTION: Canvas-based Demo Visualization           -->
+    <!-- Replace this with your own interactive app, WebGL, D3, etc.    -->
+    <!-- ============================================================== -->
+    <section class="scrolly-section" id="section-interactive">
+        <div class="sticky-interactive">
+            <div class="interactive-container">
+                <canvas id="demo-canvas"></canvas>
+                <div class="state-indicator">State: <span id="demo-state">intro</span></div>
+            </div>
+        </div>
+
+        <div class="text-steps">
+            <!-- Each step has a data-action attribute that triggers state changes -->
+            <div class="step" data-step="i0" data-action="intro">
+                <div class="step-content">
+                    <p><strong>Interactive Graphics Demo</strong></p>
+                    <p>This section demonstrates how scroll events can control an interactive visualization. The canvas responds to your scroll position.</p>
+                </div>
+            </div>
+
+            <div class="step" data-step="i1" data-action="scatter">
+                <div class="step-content">
+                    <p>Now the visualization shows a <em>scatter plot</em>. Each scroll step can change the view, filter data, or trigger animations.</p>
+                </div>
+            </div>
+
+            <div class="step" data-step="i2" data-action="highlight">
+                <div class="step-content">
+                    <p>We can <em>highlight</em> specific data points to draw attention to patterns or outliers in the data.</p>
+                </div>
+            </div>
+
+            <div class="step" data-step="i3" data-action="zoom">
+                <div class="step-content">
+                    <p>Zooming into a region of interest lets us examine details that would be lost in the overview.</p>
+                </div>
+            </div>
+
+            <div class="step" data-step="i4" data-action="animate">
+                <div class="step-content">
+                    <p>Animations can show change over time, simulate processes, or reveal how data evolves.</p>
+                </div>
+            </div>
+
+            <div class="step" data-step="i5" data-action="conclusion">
+                <div class="step-content">
+                    <p>The narrative guides the reader through the visualization, ensuring they understand the story the data tells.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="section-divider"><span></span></div>
+
+    <!-- ============================================================== -->
+    <!-- INTERACTIVE SECTION: Iframe Embed (for external apps)          -->
+    <!-- Uncomment and use this pattern to embed your own app           -->
+    <!-- ============================================================== -->
+    <!--
+    <section class="scrolly-section" id="section-iframe">
+        <div class="sticky-interactive">
+            <iframe id="embedded-app" src="your-app.html"></iframe>
+        </div>
+
+        <div class="text-steps">
+            <div class="step" data-step="f0" data-action="init" data-target="embedded-app">
+                <div class="step-content">
+                    <p>This section embeds an external application via iframe.</p>
+                </div>
+            </div>
+            <div class="step" data-step="f1" data-action="setState" data-params='{"view":"detail"}' data-target="embedded-app">
+                <div class="step-content">
+                    <p>Scroll triggers send postMessage commands to the iframe.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    -->
+
+    <!-- Scrollytelling Section: More Static Content -->
+    <section class="scrolly-section" id="section-3">
+        <div class="sticky-image">
+            <div class="image-stack">
+                <div class="placeholder active" data-step="5" style="background: linear-gradient(135deg, #3a2a1a, #2a1a0a);">Image 3<br><small>Continue your story</small></div>
+                <div class="placeholder" data-step="6" style="background: linear-gradient(135deg, #2a3a2a, #1a2a1a);">Image 3 - Detail<br><small>Build to your conclusion</small></div>
+                <div class="placeholder" data-step="7" style="background: linear-gradient(135deg, #1a1a1a, #000);">Final Image<br><small>End with impact</small></div>
+            </div>
+        </div>
+
+        <div class="text-steps">
+            <div class="step" data-step="5" data-image="5">
+                <div class="step-content">
+                    <p>After the interactive section, you can return to static images or add more interactive elements.</p>
+                </div>
+            </div>
+
+            <div class="step" data-step="6" data-image="6">
+                <div class="step-content">
+                    <p>Mix and match: static images, interactive canvases, embedded iframes, videos - whatever serves your story.</p>
+                </div>
+            </div>
+
+            <div class="step" data-step="7" data-image="7">
+                <div class="step-content">
+                    <p>End with a powerful conclusion that resonates with your reader. The final image should leave a lasting impression.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>Credits: Paul Fishwick and Claude Code</p>
+        <p><small>This template demonstrates scrollytelling with static images and interactive graphics.</small></p>
+    </footer>
+
+    <script>
+        // ========================================
+        // INTERACTIVE GRAPHICS API
+        // ========================================
+        // This is where you define your visualization and how it responds to scroll triggers.
+        // Replace this demo with your own D3, Three.js, WebGL, or custom visualization.
+
+        class DemoVisualization {
+            constructor(canvasId) {
+                this.canvas = document.getElementById(canvasId);
+                this.ctx = this.canvas.getContext('2d');
+                this.state = 'intro';
+                this.data = [];
+                this.animationId = null;
+                this.time = 0;
+
+                // Generate sample data
+                for (let i = 0; i < 50; i++) {
+                    this.data.push({
+                        x: Math.random(),
+                        y: Math.random(),
+                        r: 5 + Math.random() * 15,
+                        vx: (Math.random() - 0.5) * 0.01,
+                        vy: (Math.random() - 0.5) * 0.01,
+                        color: `hsl(${Math.random() * 60 + 200}, 70%, 50%)`,
+                        highlighted: false
+                    });
+                }
+
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+                this.render();
+            }
+
+            resize() {
+                const container = this.canvas.parentElement;
+                this.canvas.width = container.clientWidth;
+                this.canvas.height = container.clientHeight;
+                this.render();
+            }
+
+            // ========================================
+            // STATE MANAGEMENT - Called by scroll triggers
+            // ========================================
+            setState(newState, params = {}) {
+                this.state = newState;
+                document.getElementById('demo-state').textContent = newState;
+
+                // Cancel any running animation
+                if (this.animationId) {
+                    cancelAnimationFrame(this.animationId);
+                    this.animationId = null;
+                }
+
+                // Handle state transitions
+                switch (newState) {
+                    case 'intro':
+                        this.showIntro();
+                        break;
+                    case 'scatter':
+                        this.showScatter();
+                        break;
+                    case 'highlight':
+                        this.highlightPoints();
+                        break;
+                    case 'zoom':
+                        this.zoomIn();
+                        break;
+                    case 'animate':
+                        this.startAnimation();
+                        break;
+                    case 'conclusion':
+                        this.showConclusion();
+                        break;
+                    default:
+                        this.render();
+                }
+            }
+
+            // ========================================
+            // VISUALIZATION STATES
+            // ========================================
+            showIntro() {
+                const ctx = this.ctx;
+                const w = this.canvas.width;
+                const h = this.canvas.height;
+
+                ctx.fillStyle = '#0a0a0a';
+                ctx.fillRect(0, 0, w, h);
+
+                // Draw title
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 32px Georgia';
+                ctx.textAlign = 'center';
+                ctx.fillText('Interactive Visualization', w/2, h/2 - 20);
+
+                ctx.font = '18px Georgia';
+                ctx.fillStyle = '#888';
+                ctx.fillText('Scroll to explore the data', w/2, h/2 + 20);
+
+                // Draw decorative elements
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(w/2 - 100, h/2 + 50);
+                ctx.lineTo(w/2 + 100, h/2 + 50);
+                ctx.stroke();
+            }
+
+            showScatter() {
+                const ctx = this.ctx;
+                const w = this.canvas.width;
+                const h = this.canvas.height;
+                const padding = 60;
+
+                ctx.fillStyle = '#0a0a0a';
+                ctx.fillRect(0, 0, w, h);
+
+                // Draw axes
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(padding, padding);
+                ctx.lineTo(padding, h - padding);
+                ctx.lineTo(w - padding, h - padding);
+                ctx.stroke();
+
+                // Draw axis labels
+                ctx.fillStyle = '#666';
+                ctx.font = '14px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('X Axis', w/2, h - 20);
+                ctx.save();
+                ctx.translate(20, h/2);
+                ctx.rotate(-Math.PI/2);
+                ctx.fillText('Y Axis', 0, 0);
+                ctx.restore();
+
+                // Reset highlights
+                this.data.forEach(d => d.highlighted = false);
+
+                // Draw points
+                this.data.forEach(d => {
+                    const x = padding + d.x * (w - 2 * padding);
+                    const y = h - padding - d.y * (h - 2 * padding);
+
+                    ctx.beginPath();
+                    ctx.arc(x, y, d.r, 0, Math.PI * 2);
+                    ctx.fillStyle = d.color;
+                    ctx.globalAlpha = 0.7;
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+                });
+            }
+
+            highlightPoints() {
+                const ctx = this.ctx;
+                const w = this.canvas.width;
+                const h = this.canvas.height;
+                const padding = 60;
+
+                ctx.fillStyle = '#0a0a0a';
+                ctx.fillRect(0, 0, w, h);
+
+                // Draw axes
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(padding, padding);
+                ctx.lineTo(padding, h - padding);
+                ctx.lineTo(w - padding, h - padding);
+                ctx.stroke();
+
+                // Highlight points in upper-right quadrant
+                this.data.forEach(d => {
+                    d.highlighted = d.x > 0.5 && d.y > 0.5;
+                });
+
+                // Draw points
+                this.data.forEach(d => {
+                    const x = padding + d.x * (w - 2 * padding);
+                    const y = h - padding - d.y * (h - 2 * padding);
+
+                    ctx.beginPath();
+                    ctx.arc(x, y, d.highlighted ? d.r * 1.5 : d.r, 0, Math.PI * 2);
+                    ctx.fillStyle = d.highlighted ? '#ff6b6b' : d.color;
+                    ctx.globalAlpha = d.highlighted ? 1 : 0.3;
+                    ctx.fill();
+
+                    if (d.highlighted) {
+                        ctx.strokeStyle = '#fff';
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+                    }
+                    ctx.globalAlpha = 1;
+                });
+
+                // Draw highlight region
+                ctx.strokeStyle = 'rgba(255, 107, 107, 0.5)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.strokeRect(
+                    padding + 0.5 * (w - 2 * padding),
+                    padding,
+                    0.5 * (w - 2 * padding),
+                    0.5 * (h - 2 * padding)
+                );
+                ctx.setLineDash([]);
+
+                // Label
+                ctx.fillStyle = '#ff6b6b';
+                ctx.font = 'bold 14px sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText('Highlighted Region', w - padding - 120, padding + 20);
+            }
+
+            zoomIn() {
+                const ctx = this.ctx;
+                const w = this.canvas.width;
+                const h = this.canvas.height;
+                const padding = 60;
+
+                ctx.fillStyle = '#0a0a0a';
+                ctx.fillRect(0, 0, w, h);
+
+                // Zoom to upper-right quadrant (0.5-1.0 range becomes full view)
+                const zoomFactor = 2;
+                const offsetX = 0.5;
+                const offsetY = 0.5;
+
+                // Draw axes
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(padding, padding);
+                ctx.lineTo(padding, h - padding);
+                ctx.lineTo(w - padding, h - padding);
+                ctx.stroke();
+
+                // Draw zoomed points
+                this.data.forEach(d => {
+                    if (d.x >= offsetX && d.y >= offsetY) {
+                        const x = padding + (d.x - offsetX) * zoomFactor * (w - 2 * padding);
+                        const y = h - padding - (d.y - offsetY) * zoomFactor * (h - 2 * padding);
+
+                        if (x >= padding && x <= w - padding && y >= padding && y <= h - padding) {
+                            ctx.beginPath();
+                            ctx.arc(x, y, d.r * 1.5, 0, Math.PI * 2);
+                            ctx.fillStyle = '#ff6b6b';
+                            ctx.fill();
+                            ctx.strokeStyle = '#fff';
+                            ctx.lineWidth = 2;
+                            ctx.stroke();
+                        }
+                    }
+                });
+
+                // Zoom indicator
+                ctx.fillStyle = '#666';
+                ctx.font = '14px sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText('Zoomed: 2x', padding + 10, padding + 25);
+            }
+
+            startAnimation() {
+                const animate = () => {
+                    this.time += 0.02;
+
+                    const ctx = this.ctx;
+                    const w = this.canvas.width;
+                    const h = this.canvas.height;
+                    const padding = 60;
+
+                    ctx.fillStyle = 'rgba(10, 10, 10, 0.1)';
+                    ctx.fillRect(0, 0, w, h);
+
+                    // Update and draw points with motion
+                    this.data.forEach(d => {
+                        // Update position
+                        d.x += d.vx;
+                        d.y += d.vy;
+
+                        // Bounce off walls
+                        if (d.x < 0 || d.x > 1) d.vx *= -1;
+                        if (d.y < 0 || d.y > 1) d.vy *= -1;
+                        d.x = Math.max(0, Math.min(1, d.x));
+                        d.y = Math.max(0, Math.min(1, d.y));
+
+                        const x = padding + d.x * (w - 2 * padding);
+                        const y = h - padding - d.y * (h - 2 * padding);
+
+                        ctx.beginPath();
+                        ctx.arc(x, y, d.r, 0, Math.PI * 2);
+                        ctx.fillStyle = d.color;
+                        ctx.globalAlpha = 0.8;
+                        ctx.fill();
+                        ctx.globalAlpha = 1;
+                    });
+
+                    // Time indicator
+                    ctx.fillStyle = '#0a0a0a';
+                    ctx.fillRect(0, 0, 150, 40);
+                    ctx.fillStyle = '#0f0';
+                    ctx.font = '14px monospace';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`Time: ${this.time.toFixed(2)}s`, 10, 25);
+
+                    this.animationId = requestAnimationFrame(animate);
+                };
+
+                // Clear and start
+                this.ctx.fillStyle = '#0a0a0a';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                animate();
+            }
+
+            showConclusion() {
+                // Stop animation
+                if (this.animationId) {
+                    cancelAnimationFrame(this.animationId);
+                    this.animationId = null;
+                }
+
+                const ctx = this.ctx;
+                const w = this.canvas.width;
+                const h = this.canvas.height;
+
+                ctx.fillStyle = '#0a0a0a';
+                ctx.fillRect(0, 0, w, h);
+
+                // Draw final state - all points clustered
+                const centerX = w / 2;
+                const centerY = h / 2;
+
+                this.data.forEach((d, i) => {
+                    const angle = (i / this.data.length) * Math.PI * 2;
+                    const radius = 100 + Math.random() * 50;
+                    const x = centerX + Math.cos(angle) * radius;
+                    const y = centerY + Math.sin(angle) * radius;
+
+                    ctx.beginPath();
+                    ctx.arc(x, y, d.r, 0, Math.PI * 2);
+                    ctx.fillStyle = d.color;
+                    ctx.globalAlpha = 0.8;
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+                });
+
+                // Final message
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 24px Georgia';
+                ctx.textAlign = 'center';
+                ctx.fillText('Data Story Complete', w/2, h - 60);
+            }
+
+            render() {
+                // Re-render current state
+                this.setState(this.state);
+            }
+        }
+
+        // ========================================
+        // IFRAME COMMUNICATION API
+        // ========================================
+        // Use this to send messages to embedded iframes
+        function sendToIframe(iframeId, action, params = {}) {
+            const iframe = document.getElementById(iframeId);
+            if (iframe && iframe.contentWindow) {
+                iframe.contentWindow.postMessage({
+                    type: 'scrollytelling',
+                    action: action,
+                    params: params
+                }, '*');
+            }
+        }
+
+        // ========================================
+        // Scrollytelling Implementation Controller
+        // ========================================
+
+        let currentMode = 'scrollama';
+        let scrollamaInstance = null;
+        let gsapTriggers = [];
+        let intersectionObserver = null;
+        let demoViz = null;
+
+        // DOM Elements
+        const steps = document.querySelectorAll('.step');
+        const stepContents = document.querySelectorAll('.step-content');
+        const images = document.querySelectorAll('.image-stack .placeholder, .image-stack img');
+
+        // ========================================
+        // Handle step triggers (images + interactive)
+        // ========================================
+        function handleStepTrigger(stepElement) {
+            const content = stepElement.querySelector('.step-content');
+
+            // Activate text
+            stepContents.forEach(c => c.classList.remove('is-active'));
+            content.classList.add('is-active');
+
+            // Handle image switching
+            const imageIndex = stepElement.dataset.image;
+            if (imageIndex) {
+                switchImage(imageIndex);
+            }
+
+            // Handle interactive actions
+            const action = stepElement.dataset.action;
+            if (action) {
+                // For canvas visualization
+                if (demoViz) {
+                    demoViz.setState(action);
+                }
+
+                // For iframe targets
+                const target = stepElement.dataset.target;
+                if (target) {
+                    const params = stepElement.dataset.params ?
+                        JSON.parse(stepElement.dataset.params) : {};
+                    sendToIframe(target, action, params);
+                }
+            }
+        }
+
+        // ========================================
+        // Option A: Scrollama.js
+        // ========================================
+        function initScrollama() {
+            cleanupAll();
+
+            scrollamaInstance = scrollama();
+
+            scrollamaInstance
+                .setup({
+                    step: '.step',
+                    offset: 0.5,
+                    progress: true
+                })
+                .onStepEnter(response => {
+                    handleStepTrigger(response.element);
+                })
+                .onStepExit(response => {
+                    // Optional: handle exit
+                });
+
+            // Handle resize
+            window.addEventListener('resize', scrollamaInstance.resize);
+
+            console.log('Scrollama initialized');
+        }
+
+        // ========================================
+        // Option B: GSAP ScrollTrigger
+        // ========================================
+        function initGSAP() {
+            cleanupAll();
+
+            gsap.registerPlugin(ScrollTrigger);
+
+            steps.forEach((step, index) => {
+                const content = step.querySelector('.step-content');
+
+                // Create ScrollTrigger for each step
+                const trigger = ScrollTrigger.create({
+                    trigger: step,
+                    start: 'top center',
+                    end: 'bottom center',
+                    onEnter: () => {
+                        gsap.to(content, {
+                            opacity: 1,
+                            y: 0,
+                            duration: 0.4,
+                            ease: 'power2.out'
+                        });
+                        handleStepTrigger(step);
+                    },
+                    onLeave: () => {
+                        gsap.to(content, {
+                            opacity: 0.3,
+                            y: -10,
+                            duration: 0.3
+                        });
+                    },
+                    onEnterBack: () => {
+                        gsap.to(content, {
+                            opacity: 1,
+                            y: 0,
+                            duration: 0.4,
+                            ease: 'power2.out'
+                        });
+                        handleStepTrigger(step);
+                    },
+                    onLeaveBack: () => {
+                        gsap.to(content, {
+                            opacity: 0.3,
+                            y: 10,
+                            duration: 0.3
+                        });
+                    }
+                });
+
+                gsapTriggers.push(trigger);
+            });
+
+            // Reset initial states
+            stepContents.forEach(content => {
+                gsap.set(content, { opacity: 0.3, y: 20 });
+            });
+
+            console.log('GSAP ScrollTrigger initialized');
+        }
+
+        // ========================================
+        // Option C: CSS + Intersection Observer
+        // ========================================
+        function initIntersectionObserver() {
+            cleanupAll();
+
+            // Add CSS mode class for CSS-driven animations
+            document.body.classList.add('css-mode');
+
+            const options = {
+                root: null,
+                rootMargin: '-40% 0px -40% 0px',
+                threshold: 0
+            };
+
+            intersectionObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    const content = entry.target.querySelector('.step-content');
+
+                    if (entry.isIntersecting) {
+                        content.classList.add('is-active');
+                        handleStepTrigger(entry.target);
+                    } else {
+                        content.classList.remove('is-active');
+                    }
+                });
+            }, options);
+
+            steps.forEach(step => {
+                intersectionObserver.observe(step);
+            });
+
+            console.log('Intersection Observer initialized');
+        }
+
+        // ========================================
+        // Shared Functions
+        // ========================================
+        function switchImage(index) {
+            images.forEach(img => {
+                if (img.dataset.step === index) {
+                    img.classList.add('active');
+                } else {
+                    img.classList.remove('active');
+                }
+            });
+        }
+
+        function cleanupAll() {
+            // Cleanup Scrollama
+            if (scrollamaInstance) {
+                scrollamaInstance.destroy();
+                scrollamaInstance = null;
+            }
+
+            // Cleanup GSAP
+            gsapTriggers.forEach(trigger => trigger.kill());
+            gsapTriggers = [];
+
+            // Cleanup Intersection Observer
+            if (intersectionObserver) {
+                intersectionObserver.disconnect();
+                intersectionObserver = null;
+            }
+
+            // Remove CSS mode class
+            document.body.classList.remove('css-mode');
+
+            // Reset step content styles
+            stepContents.forEach(content => {
+                content.classList.remove('is-active');
+                content.style.opacity = '';
+                content.style.transform = '';
+            });
+        }
+
+        // ========================================
+        // Toggle Controls
+        // ========================================
+        const btnScrollama = document.getElementById('btn-scrollama');
+        const btnGsap = document.getElementById('btn-gsap');
+        const btnCss = document.getElementById('btn-css');
+        const currentModeDisplay = document.getElementById('current-mode');
+
+        function setActiveButton(btn) {
+            [btnScrollama, btnGsap, btnCss].forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        btnScrollama.addEventListener('click', () => {
+            setActiveButton(btnScrollama);
+            currentModeDisplay.textContent = 'Scrollama';
+            currentMode = 'scrollama';
+            initScrollama();
+        });
+
+        btnGsap.addEventListener('click', () => {
+            setActiveButton(btnGsap);
+            currentModeDisplay.textContent = 'GSAP ScrollTrigger';
+            currentMode = 'gsap';
+            initGSAP();
+        });
+
+        btnCss.addEventListener('click', () => {
+            setActiveButton(btnCss);
+            currentModeDisplay.textContent = 'CSS + IntersectionObserver';
+            currentMode = 'css';
+            initIntersectionObserver();
+        });
+
+        // ========================================
+        // Initialize
+        // ========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initialize the demo visualization
+            demoViz = new DemoVisualization('demo-canvas');
+
+            // Start with Scrollama
+            initScrollama();
+
+            // Activate first step
+            if (stepContents[0]) {
+                stepContents[0].classList.add('is-active');
+            }
+            if (images[0]) {
+                images[0].classList.add('active');
+            }
+        });
+    </script>
+</body>
+</html>
